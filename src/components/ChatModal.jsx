@@ -25,10 +25,14 @@ const ChatModal = () => {
 
     // List View Logic
     const safeUsers = Array.isArray(users) ? users : [];
-    const shipUsers = safeUsers.filter(u => u.shipId === currentShipId);
+    const shipUsers = safeUsers
+        .filter(u => u.shipId === currentShipId)
+        .filter(u => u.id !== profile?.id); // Filter out current user
 
-    // Chat View Logic
-    const channelId = selectedUser && profile ? getChannelId(profile.id, selectedUser.id) : null;
+    // Chat View Logic - Add safety checks
+    const channelId = selectedUser && profile && selectedUser.id !== profile.id
+        ? getChannelId(profile.id, selectedUser.id)
+        : null;
     const chatMessages = channelId ? messages[channelId] || [] : [];
 
     const handleSendMessage = (text) => {

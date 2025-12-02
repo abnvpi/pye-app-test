@@ -1,10 +1,14 @@
 import React from 'react';
+import { useAppContext } from '../context/AppContext';
 
 const ChatUserList = ({ users, searchTerm, setSearchTerm, onSelectUser }) => {
+    const { profile } = useAppContext();
     const safeUsers = Array.isArray(users) ? users : [];
-    const filteredUsers = safeUsers.filter(u =>
-        u && u.name && u.name.toLowerCase().includes((searchTerm || '').toLowerCase())
-    );
+    const filteredUsers = safeUsers
+        .filter(u => u.id !== profile?.id) // Filter out current user
+        .filter(u =>
+            u && u.name && u.name.toLowerCase().includes((searchTerm || '').toLowerCase())
+        );
 
     return (
         <div className="p-4 h-[60dvh] sm:h-[500px] flex flex-col">
