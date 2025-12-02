@@ -64,6 +64,12 @@ const ChatModal = () => {
     }
 
     // RENDER CHAT VIEW
+    // Add safety check to prevent rendering if selectedUser is invalid
+    if (!selectedUser || !selectedUser.id || !selectedUser.name) {
+        setSelectedUser(null);
+        return null;
+    }
+
     return (
         <Modal isOpen={openModal === 'chat'} onClose={() => setOpenModal(null)} title={
             <div className="flex items-center gap-3">
@@ -72,7 +78,7 @@ const ChatModal = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                     </svg>
                 </button>
-                <img src={selectedUser.avatar} className="w-8 h-8 rounded-full" alt="" />
+                <img src={selectedUser.avatar || 'https://i.pravatar.cc/150'} className="w-8 h-8 rounded-full" alt="" />
                 <span>{selectedUser.name}</span>
             </div>
         } size="default">
