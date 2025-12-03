@@ -13,6 +13,7 @@ import BottomControls from '../components/BottomControls';
 import UserHoverCard from '../components/UserHoverCard';
 import CrewHoverCard from '../components/CrewHoverCard';
 import ErrorBoundary from '../components/ErrorBoundary';
+import ProfileButton from '../components/ProfileButton';
 
 // Lazy load MapBackground for faster initial page load
 const MapBackground = lazy(() => import('../components/MapBackground'));
@@ -38,6 +39,9 @@ const ShipChatPage = () => {
             {/* Hover Cards */}
             <UserHoverCard />
             <CrewHoverCard />
+
+            {/* Profile Button */}
+            <ProfileButton />
 
             {/* Bottom Controls */}
             <BottomControls />

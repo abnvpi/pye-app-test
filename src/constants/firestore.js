@@ -8,7 +8,7 @@ export const COLLECTIONS = {
 
 // Query limits
 export const LIMITS = {
-    MESSAGES_INITIAL: 50,
+    MESSAGES_INITIAL: 20,  // Reduced from 50 for faster initial load
     MESSAGES_LOAD_MORE: 20,
     CLEANUP_CHANNELS: 10,
     CLEANUP_MESSAGES: 100

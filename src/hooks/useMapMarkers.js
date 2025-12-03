@@ -84,7 +84,7 @@ export const useMapMarkers = (map, currentShip, users, profile, setHoveredUser, 
             markersRef.current.push(marker);
         }
 
-        const shipUsers = users.filter(u => u.shipId === currentShip.id);
+        const shipUsers = users.filter(u => u.shipId === currentShip.id && u.online); // Only count online users
 
         if (shipUsers.length > 0 && shipPos) {
             // Aggregate departments

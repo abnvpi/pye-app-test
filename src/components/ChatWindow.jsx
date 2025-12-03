@@ -57,15 +57,19 @@ const ChatWindow = ({
                     </div>
                 )}
 
+
                 {messages.map(msg => (
                     <div key={msg.id} className={`flex ${msg.isOwn ? 'justify-end' : 'justify-start'}`}>
                         <div className={`max-w-[70%] ${msg.isOwn ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'} rounded-lg px-4 py-2 shadow ${msg.sending ? 'opacity-70' : ''} ${msg.failed ? 'bg-red-100 border border-red-300' : ''}`}>
                             {!msg.isOwn && <div className="text-xs font-semibold mb-1 opacity-75">{msg.sender}</div>}
                             <div className="text-sm">{msg.text}</div>
-                            <div className={`text-xs mt-1 flex items-center gap-1 ${msg.isOwn ? 'text-blue-100' : 'text-gray-500'}`}>
-                                {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                {msg.sending && <span className="ml-1">⏳</span>}
-                                {msg.failed && <span className="ml-1 text-red-600">❌</span>}
+                            <div className={`text-xs mt-1 flex flex-col ${msg.isOwn ? 'text-blue-100' : 'text-gray-500'}`}>
+                                <span>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                {msg.failed && (
+                                    <span className="text-red-500 font-medium mt-1">
+                                        The other user is not able to receive message info
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>

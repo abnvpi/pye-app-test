@@ -14,8 +14,8 @@ export const useChat = () => {
 
 export const ChatProvider = ({ children, profile }) => {
     const [messages, setMessages] = useState({});
+    const [optimisticMessages, setOptimisticMessages] = useState({});
     const [selectedUser, setSelectedUser] = useState(null);
-    const [cleanupNotification, setCleanupNotification] = useState(null);
     const [hasMoreMessages, setHasMoreMessages] = useState({});
     const [loadingMore, setLoadingMore] = useState(false);
 
@@ -54,56 +54,6 @@ export const ChatProvider = ({ children, profile }) => {
         return () => unsubscribe();
     }, [profile?.id, selectedUser?.id]);
 
-    // Auto-cleanup messages older than 1 hour
-    useEffect(() => {
-        const cleanupOldMessages = async () => {
-            try {
-                const oneHourAgo = new Date(Date.now() - TIME.MESSAGE_CLEANUP_AGE);
-
-                // Process in batches
-                const channelsQuery = query(
-                    collection(db, COLLECTIONS.CHANNELS),
-                    limit(LIMITS.CLEANUP_CHANNELS)
-                );
-
-                const channelsSnapshot = await getDocs(channelsQuery);
-                let totalDeleted = 0;
-
-                for (const channelDoc of channelsSnapshot.docs) {
-                    const messagesRef = collection(db, COLLECTIONS.CHANNELS, channelDoc.id, COLLECTIONS.MESSAGES);
-                    const oldMessagesQuery = query(
-                        messagesRef,
-                        where('timestamp', '<', oneHourAgo),
-                        limit(LIMITS.CLEANUP_MESSAGES)
-                    );
-
-                    const oldMessagesSnapshot = await getDocs(oldMessagesQuery);
-
-                    // Batch delete
-                    if (oldMessagesSnapshot.size > 0) {
-                        const batch = writeBatch(db);
-                        oldMessagesSnapshot.docs.forEach(msgDoc => {
-                            batch.delete(doc(db, COLLECTIONS.CHANNELS, channelDoc.id, COLLECTIONS.MESSAGES, msgDoc.id));
-                        });
-                        await batch.commit();
-                        totalDeleted += oldMessagesSnapshot.size;
-                    }
-                }
-
-                if (totalDeleted > 0) {
-                    setCleanupNotification(MESSAGES.NOTIFICATIONS.CLEANUP(totalDeleted));
-                    setTimeout(() => setCleanupNotification(null), 5000);
-                }
-            } catch (error) {
-                console.error('Error cleaning up old messages:', error);
-            }
-        };
-
-        cleanupOldMessages();
-        const interval = setInterval(cleanupOldMessages, TIME.CLEANUP_INTERVAL);
-
-        return () => clearInterval(interval);
-    }, []);
 
     // Load more messages (pagination)
     const loadMoreMessages = useCallback(async () => {
@@ -173,7 +123,7 @@ export const ChatProvider = ({ children, profile }) => {
             sending: true
         };
 
-        setMessages(prev => ({
+        setOptimisticMessages(prev => ({
             ...prev,
             [channelId]: [...(prev[channelId] || []), optimisticMessage]
         }));
@@ -187,21 +137,30 @@ export const ChatProvider = ({ children, profile }) => {
         };
 
         try {
-            await setDoc(doc(db, 'channels', channelId), {
-                participants: [profile.id, toUserId],
+            // Use batch write for atomic operation (1 network round-trip instead of 2)
+            const batch = writeBatch(db);
+
+            // Update channel document
+            batch.set(doc(db, 'channels', channelId), {
+                participants: [profile.id, toUserId].sort(),
                 lastMessage: messageData,
                 updatedAt: new Date()
             }, { merge: true });
 
-            await addDoc(collection(db, 'channels', channelId, 'messages'), messageData);
+            // Add message document
+            const messageRef = doc(collection(db, 'channels', channelId, 'messages'));
+            batch.set(messageRef, messageData);
 
-            setMessages(prev => ({
+            // Commit batch
+            await batch.commit();
+
+            setOptimisticMessages(prev => ({
                 ...prev,
                 [channelId]: (prev[channelId] || []).filter(m => m.id !== tempId)
             }));
         } catch (error) {
             console.error('Error sending message:', error);
-            setMessages(prev => ({
+            setOptimisticMessages(prev => ({
                 ...prev,
                 [channelId]: (prev[channelId] || []).map(m =>
                     m.id === tempId ? { ...m, failed: true, sending: false } : m
@@ -210,12 +169,22 @@ export const ChatProvider = ({ children, profile }) => {
         }
     };
 
+    // Merge server messages with optimistic messages
+    const displayMessages = useMemo(() => {
+        const merged = { ...messages };
+        Object.keys(optimisticMessages).forEach(channelId => {
+            if (optimisticMessages[channelId]?.length) {
+                merged[channelId] = [...(merged[channelId] || []), ...optimisticMessages[channelId]];
+            }
+        });
+        return merged;
+    }, [messages, optimisticMessages]);
+
     const value = {
-        messages,
+        messages: displayMessages,
         selectedUser,
         setSelectedUser,
         sendMessage,
-        cleanupNotification,
         loadMoreMessages,
         hasMoreMessages,
         loadingMore

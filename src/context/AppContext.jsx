@@ -21,12 +21,18 @@ export const AppContextWrapper = ({ children }) => {
     const users = useUsers();
     const ui = useUI();
 
-    // Auto-open profile modal if no profile exists
+    // Auto-open profile modal if no profile exists and auth is done loading
+    // Only check this once to prevent loops
+    const initialCheckDone = React.useRef(false);
+
     useEffect(() => {
-        if (!auth.profile && ui.openModal === null) {
-            ui.setOpenModal('profile');
+        if (!auth.loading && !initialCheckDone.current) {
+            initialCheckDone.current = true;
+            if (!auth.profile) {
+                ui.setOpenModal('profile');
+            }
         }
-    }, [auth.profile, ui.openModal, ui.setOpenModal]);
+    }, [auth.loading, auth.profile, ui.setOpenModal]);
 
     // Combine all context values into one object for backward compatibility
     const value = {
@@ -41,6 +47,9 @@ export const AppContextWrapper = ({ children }) => {
         setSelectedUser: chat.setSelectedUser,
         sendMessage: chat.sendMessage,
         cleanupNotification: chat.cleanupNotification,
+        hasMoreMessages: chat.hasMoreMessages,
+        loadMoreMessages: chat.loadMoreMessages,
+        loadingMore: chat.loadingMore,
 
         // Ship
         ships: ship.ships,

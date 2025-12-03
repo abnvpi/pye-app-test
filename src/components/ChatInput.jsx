@@ -12,10 +12,16 @@ const ChatInput = ({ onSendMessage, placeholder = "Type a message...", disabled 
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (!messageText.trim()) return;
+        const text = messageText.trim();
+        if (!text) return;
 
-        onSendMessage(messageText.trim());
+        // Clear input immediately for instant feedback
         setMessageText('');
+
+        // Defer the send action to allow the UI to update first
+        setTimeout(() => {
+            onSendMessage(text);
+        }, 0);
     };
 
     return (

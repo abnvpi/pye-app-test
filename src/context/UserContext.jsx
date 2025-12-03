@@ -45,6 +45,7 @@ export const UserProvider = ({ children, profile }) => {
         return () => clearInterval(interval);
     }, []);
 
+
     // Derived users list with calculated online status
     const activeUsers = users.map(user => {
         if (user.id === profile?.id) return { ...user, online: true };

@@ -5,11 +5,10 @@ import { useRouteLayer } from '../hooks/useRouteLayer';
 import { useMapMarkers } from '../hooks/useMapMarkers';
 import { calculateRouteMidpoint } from '../utils/mapUtils';
 
-const MapBackground = () => {
-  const { currentShipId, users, ships, setSelectedUser, setOpenModal, profile, mapViewAction, setHoveredUser, setHoveredCrew, setSelectedPort } = useAppContext();
+const MapBackground = ({ currentShip }) => {
+  const { users, setSelectedUser, setOpenModal, profile, mapViewAction, setHoveredUser, setHoveredCrew, setSelectedPort } = useAppContext();
 
-  const currentShip = ships.find(s => s.id === currentShipId);
-  const shipUsers = users.filter(u => u.shipId === currentShipId);
+  const shipUsers = users.filter(u => u.shipId === currentShip?.id);
 
   // Initialize Map
   const { map, mapContainerRef, mapboxLoaded } = useMapbox(currentShip);
@@ -22,11 +21,11 @@ const MapBackground = () => {
 
   // Handle Map Actions (Zoom/Focus)
   useEffect(() => {
-    if (!mapViewAction || !map) return;
+    if (!mapViewAction || !map || !currentShip) return;
 
     if (mapViewAction.type === 'FOCUS_ALL') {
       // Calculate the "at sea" midpoint
-      const midpoint = calculateRouteMidpoint(currentShip.coordinates);
+      const midpoint = currentShip.coordinates ? calculateRouteMidpoint(currentShip.coordinates) : null;
 
       if (midpoint) {
         map.flyTo({
@@ -88,5 +87,5 @@ const MapBackground = () => {
   );
 };
 
-export default MapBackground;
+export default React.memo(MapBackground);
 

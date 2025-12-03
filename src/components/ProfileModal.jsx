@@ -51,7 +51,7 @@ const ProfileModal = () => {
         return '';
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (name.trim()) {
             // Generate coordinates based on department
@@ -71,7 +71,7 @@ const ProfileModal = () => {
             // Use custom avatar if uploaded, otherwise auto-generate
             const avatar = customAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(name.trim())}&background=3b82f6&color=fff&size=150`;
 
-            saveProfile({
+            const success = await saveProfile({
                 ...profile, // Keep existing ID if any
                 name: name.trim(),
                 avatar,
@@ -81,12 +81,15 @@ const ProfileModal = () => {
                 shipId: selectedShip
             });
 
-            if (selectedShip) {
-                setCurrentShipId(selectedShip);
+            if (success) {
+                if (selectedShip) {
+                    setCurrentShipId(selectedShip);
+                }
+                setIsEditing(false);
+                setOpenModal(null);
+            } else {
+                alert('Failed to save profile. Please check your connection and try again.');
             }
-
-            setIsEditing(false);
-            setOpenModal(null);
         }
     };
 

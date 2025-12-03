@@ -6,6 +6,7 @@ const ChatUserList = ({ users, searchTerm, setSearchTerm, onSelectUser }) => {
     const safeUsers = Array.isArray(users) ? users : [];
     const filteredUsers = safeUsers
         .filter(u => u.id !== profile?.id) // Filter out current user
+        .filter(u => u.online) // Only show online users
         .filter(u =>
             u && u.name && u.name.toLowerCase().includes((searchTerm || '').toLowerCase())
         );
